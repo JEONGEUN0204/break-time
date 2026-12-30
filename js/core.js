@@ -10,6 +10,7 @@ const ARROWS = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowR
 const store = {
   mem: {},
   get(k, d = null) { try { const v = localStorage.getItem('break:' + k); return v === null ? (this.mem[k] ?? d) : JSON.parse(v); } catch { return this.mem[k] ?? d; } },
+  del(k) { delete this.mem[k]; try { localStorage.removeItem('break:' + k); } catch { /* 위와 같음 */ } },
   set(k, v) { this.mem[k] = v; try { localStorage.setItem('break:' + k, JSON.stringify(v)); } catch { /* 저장이 막힌 브라우저에서는 이번 실행 동안만 기억 */ } },
 };
 
@@ -32,17 +33,29 @@ const GAMES = [];
 const register = (g) => GAMES.push(g);
 const bestKey = (g, lv) => `best:${g.id}:${lv}`;
 
+const newKey = (g, lv) => `new:${g.id}:${lv}`; // 이번 판에서 최고 기록을 넘었는지
+const saveKey = (g, lv) => `save:${g.id}:${lv}`;
+
 function createContext(game, level) {
   const cleanup = [], stage = $('#stage');
-  let over = false;
+  let over = false, snapshot = null;
+  const persist = () => { const s = !over && snapshot?.(); if (s) store.set(saveKey(game, level), s); };
   stage.replaceChildren();
   const ctx = {
     level, stage,
+    saved: store.get(saveKey(game, level)), // 하던 판. 없으면 null
+    // 하던 판을 저장한다. fn은 저장할 값을, 아직 시작 전이면 null을 돌려준다.
+    autosave(fn) {
+      snapshot = fn;
+      const id = setInterval(persist, 1000); cleanup.push(() => clearInterval(id));
+      ctx.on(document, 'visibilitychange', () => { if (document.hidden) persist(); });
+      ctx.on(window, 'pagehide', persist);
+    },
     el(tag, cls, parent = stage) { const e = document.createElement(tag); if (cls) e.className = cls; parent.append(e); return e; },
     on(t, ev, fn, opt) { t.addEventListener(ev, fn, opt); cleanup.push(() => t.removeEventListener(ev, fn, opt)); },
     after(ms, fn) { const id = setTimeout(fn, ms); cleanup.push(() => clearTimeout(id)); return id; },
     // 화면이 보일 때만 세는 초시계
-    seconds(fn) { let n = 0; const id = setInterval(() => { if (!document.hidden && !over) fn(++n); }, 1000); cleanup.push(() => clearInterval(id)); },
+    seconds(fn, from = 0) { let n = from; const id = setInterval(() => { if (!document.hidden && !over) fn(++n); }, 1000); cleanup.push(() => clearInterval(id)); },
     loop(fn) {
       let last = performance.now(), id;
       const step = (now) => { const dt = Math.min(0.034, Math.max(0, (now - last) / 1000)); last = now; id = requestAnimationFrame(step); fn(dt); };
@@ -82,6 +95,12 @@ function createContext(game, level) {
         if (x >= 0 && x < cols && cells[n]) { cells[n].focus(); onMove?.(n); }
       });
     },
+    // 점수가 최고 기록을 넘는 순간 바로 남긴다. 판을 끝내지 않고 꺼도 사라지지 않는다.
+    live(value) {
+      if (value <= (store.get(bestKey(game, level)) ?? 0)) return;
+      store.set(bestKey(game, level), value);
+      if (!store.get(newKey(game, level))) store.set(newKey(game, level), true);
+    },
     stat(obj) {
       const best = store.get(bestKey(game, level));
       const all = { ...obj, [game.score === 'sum' ? '이긴 판' : '최고']: best === null ? '없음' : game.format(best) };
@@ -94,9 +113,9 @@ function createContext(game, level) {
     },
     // value를 주면 기록으로 남긴다
     finish({ title, text = '', value, win = false }) {
-      if (over) return; over = true;
+      if (over) return; over = true; store.del(saveKey(game, level));
       const key = bestKey(game, level), old = store.get(key);
-      let record = false;
+      let record = !!store.get(newKey(game, level)); store.del(newKey(game, level));
       if (value !== undefined) {
         if (game.score === 'sum') store.set(key, (old ?? 0) + value);
         else if (old === null ? value > 0 : game.score === 'low' ? value < old : value > old) { store.set(key, value); record = true; }
@@ -110,7 +129,7 @@ function createContext(game, level) {
       ctx.after(600, () => { again.disabled = false; again.focus({ preventScroll: true }); });
     },
     get over() { return over; },
-    destroy() { over = true; cleanup.forEach((f) => f()); stage.replaceChildren(); $('#result').hidden = true; },
+    destroy() { persist(); over = true; cleanup.forEach((f) => f()); stage.replaceChildren(); $('#result').hidden = true; },
   };
   return ctx;
 }

@@ -40,12 +40,13 @@ register({
       if (i >= 0) {
         const [k] = bricks.splice(i, 1), ox = (BW / 2 + R) - Math.abs(b.x - k.x - BW / 2), oy = (BH / 2 + R) - Math.abs(b.y - k.y - BH / 2);
         if (ox < oy) b.vx = Math.abs(b.vx) * Math.sign(b.x - k.x - BW / 2); else b.vy = Math.abs(b.vy) * (Math.sign(b.y - k.y - BH / 2) || 1);
-        score += 10; beep(620); show();
+        score += 10; ctx.live(score); beep(620); show();
         if (!bricks.length) { tune(523, 784); next(); }
       }
       if (b.y > H + R) { lives--; show(); if (!lives) ctx.finish({ title: '공을 다 썼어요', text: `${stage}단계, ${score}점.`, value: score }); else beep(160, .2); reset(); }
     }
-    next();
+    if (ctx.saved) { ({ bricks, px, pw, lives, score, stage, speed } = ctx.saved); reset(); show(); } else next();
+    ctx.autosave(() => (score || lives < 3) && { bricks, px, pw, lives, score, stage, speed });
     ctx.loop((dt) => {
       if (!ctx.over) {
         if (held.ArrowLeft) move(px - 420 * dt); if (held.ArrowRight) move(px + 420 * dt);

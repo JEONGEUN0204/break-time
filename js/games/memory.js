@@ -11,7 +11,7 @@ register({
       ['십자', C.ink, '<path d="M8 1h8v7h7v8h-7v7H8v-7H1V8h7z"/>'], ['고리', '#00806b', '<path fill-rule="evenodd" d="M12 1a11 11 0 1 1 0 22 11 11 0 0 1 0-22zm0 6a5 5 0 1 0 0 10 5 5 0 0 0 0-10z"/>'],
       ['모래시계', '#8a3b00', '<path d="M2 1h20L14 12l8 11H2l8-11z"/>'], ['계단', '#5560a8', '<path d="M1 23V16h7V9h7V2h8v21z"/>'],
     ];
-    const pairs = [8, 10, 12][ctx.level], deck = shuffle([...PICS.slice(0, pairs), ...PICS.slice(0, pairs)]);
+    const pairs = [8, 10, 12][ctx.level], old = ctx.saved, deck = old ? old.deck.map((k) => PICS[k]) : shuffle([...PICS.slice(0, pairs), ...PICS.slice(0, pairs)]);
     const box = ctx.el('div', 'memory'); box.style.setProperty('--w', `max(260px, min(440px, calc((100dvh - 290px) * ${4 / (pairs / 2)})))`);
     let up = [], turns = 0, found = 0, wait = 0;
     const show = () => ctx.stat({ 뒤집기: turns + '번', '찾은 짝': `${found}/${pairs}` });
@@ -19,6 +19,12 @@ register({
     const hide = () => { clearTimeout(wait); wait = 0; up.forEach((i) => face(i, false)); up = []; };
     const cards = deck.map((_, i) => { const e = ctx.el('button', '', box); e.onclick = () => flip(i); return e; });
     cards.forEach((_, i) => face(i, false));
+    if (old) {
+      ({ turns, up } = old); found = old.done.length / 2;
+      for (const i of [...old.done, ...up]) face(i, true);
+      for (const i of old.done) cards[i].classList.add('done');
+    }
+    ctx.autosave(() => (turns || up.length) && { deck: deck.map((p) => PICS.indexOf(p)), done: cards.flatMap((e, i) => e.classList.contains('done') ? [i] : []), up: up.length === 1 ? up : [], turns });
     function flip(i) {
       if (cards[i].classList.contains('up')) return;
       if (up.length === 2) hide(); // 기다리지 않고 바로 다음 카드를 눌러도 된다

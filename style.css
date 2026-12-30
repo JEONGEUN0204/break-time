@@ -39,6 +39,8 @@ button { font: inherit; color: inherit; touch-action: manipulation; user-select:
   aspect-ratio: 1; display: flex; flex-direction: column; padding: 12px;
   background: var(--tile); color: var(--ink); text-decoration: none; min-width: 0;
 }
+#board a { position: relative; }
+#board em { position: absolute; top: 0; right: 0; padding: 2px 8px; background: var(--ink); color: var(--white); font: inherit; font-size: 13px; font-weight: 700; }
 #board svg { flex: 1; min-height: 0; width: 100%; }
 #board b { font-size: 18px; font-weight: 800; line-height: 1.3; }
 #board small { font-size: 14px; line-height: 1.4; }
@@ -129,6 +131,7 @@ canvas { display: block; border: var(--line); background: var(--white); touch-ac
   #board a { padding: 6px 8px; }
   #board b { font-size: 15px; }
   #board small { font-size: 12px; }
+  #board em { font-size: 11px; padding: 1px 5px; }
   .bar .btn { padding: 0 10px; font-size: 14px; }
   .bar h2 { font-size: 19px; padding-left: 4px; }
 }

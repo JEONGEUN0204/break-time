@@ -99,7 +99,8 @@ register({
       else turn = 3 - turn;
       draw(); show();
     }
-    function play(i) { if (i < 0 || b[i] || turn !== 1 || ctx.over) return; put(i); if (!ctx.over) ctx.after(280, () => put(Omok.pick(b, 2, ctx.level))); }
+    function play(i) { if (i < 0 || b[i] || turn !== 1 || ctx.over) return; put(i); if (!ctx.over) reply(); }
+    function reply() { ctx.after(280, () => put(Omok.pick(b, 2, ctx.level))); }
     ctx.on(c, 'pointerdown', (e) => { if (e.button) return; down = true; c.setPointerCapture(e.pointerId); ghost = find(e); draw(); });
     ctx.on(c, 'pointermove', (e) => { const i = find(e); if (i !== ghost && (down || e.pointerType === 'mouse')) { ghost = i; draw(); } });
     ctx.on(c, 'pointerup', (e) => { if (!down) return; down = false; const i = find(e); if (e.pointerType !== 'mouse') ghost = -1; play(i); draw(); });
@@ -109,6 +110,8 @@ register({
       if (e.key.startsWith('Arrow')) { e.preventDefault(); const [dx, dy] = ARROWS[e.key]; if (ghost < 0) ghost = 112; else { const x = ghost % N + dx, y = Math.floor(ghost / N) + dy; if (x >= 0 && y >= 0 && x < N && y < N) ghost = y * N + x; } draw(); }
       else if ((e.key === 'Enter' || e.key === ' ') && ghost >= 0 && !ctx.over && !e.target.closest('button,a')) { e.preventDefault(); play(ghost); }
     });
+    if (ctx.saved) { for (const i of ctx.saved.log) { b[i] = turn; log.push(i); turn = 3 - turn; } if (turn === 2) reply(); }
+    ctx.autosave(() => log.length > 0 && { log });
     draw(); show();
   },
 });

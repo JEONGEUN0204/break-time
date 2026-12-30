@@ -8,7 +8,9 @@ register({
     const P = { x: 64, y: GY, vy: 0, w: 28, h: 38 }, FILL = [C.yellow, C.green, C.orange, C.sky];
     let going = false, dist = 0, speed = 250, obs = [], gap = 260, hold = false, t = 0;
     const press = () => { if (ctx.over) return; going = true; hold = true; if (P.y >= GY) { P.vy = -640; beep(420, .08); } };
-    ctx.stat({ 거리: '0m' });
+    if (ctx.saved) ({ dist, t } = ctx.saved);
+    ctx.autosave(() => dist > 0 && { dist, t });
+    ctx.stat({ 거리: Math.floor(dist / 50) + 'm' });
     ctx.on(c, 'pointerdown', press); ctx.on(window, 'pointerup', () => { hold = false; }); ctx.on(window, 'pointercancel', () => { hold = false; });
     ctx.on(window, 'keydown', (e) => { if (e.key === ' ' || e.key === 'ArrowUp') { if (!ctx.over) e.preventDefault(); if (!e.repeat) press(); } });
     ctx.on(window, 'keyup', () => { hold = false; });
@@ -24,7 +26,7 @@ register({
         }
         for (const o of obs) o.x -= speed * dt;
         obs = obs.filter((o) => o.x > -30);
-        ctx.stat({ 거리: Math.floor(dist / 50) + 'm' });
+        ctx.live(Math.floor(dist / 50)); ctx.stat({ 거리: Math.floor(dist / 50) + 'm' });
         // 연필 끝은 뾰족하니 조금 너그럽게 판정
         if (obs.some((o) => o.x + 4 < P.x + P.w - 3 && o.x + 13 > P.x + 3 && P.y > GY - o.h + 6)) { const m = Math.floor(dist / 50); ctx.finish({ title: '연필에 걸렸어요', text: `${m}m 달렸어요.`, value: m }); }
       }
@@ -40,7 +42,7 @@ register({
       const air = P.y < GY, y = P.y - P.h; g.save(); g.translate(P.x + P.w / 2, y + P.h / 2); g.rotate(air ? Math.max(-.2, Math.min(.2, P.vy / 2500)) : going && !ctx.over ? Math.sin(t * 22) * .05 : 0); g.translate(-P.w / 2, -P.h / 2);
       g.fillStyle = C.white; g.fillRect(0, 0, P.w, P.h); g.fillStyle = '#2f6be0'; g.fillRect(0, 18, P.w, P.h - 18); g.strokeStyle = C.ink; g.lineWidth = 3; g.strokeRect(0, 0, P.w, P.h - 1);
       g.fillStyle = C.ink; if (ctx.over) { g.fillRect(16, 9, 8, 3); } else g.fillRect(18, 7, 4, 6); g.restore();
-      if (!going) banner(g, W, H - 60, '눌러서 출발');
+      if (!going) banner(g, W, H - 60, dist ? '눌러서 이어 달리기' : '눌러서 출발');
     });
   },
 });

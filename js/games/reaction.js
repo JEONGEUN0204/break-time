@@ -4,7 +4,7 @@ register({
   help: '빨간 판이 초록으로 바뀌는 순간 누르세요. 다섯 번 재서 평균을 내요. 스페이스 키도 돼요.',
   art: `<path d="M8 12h48v56H8z" fill="${C.red}"/><path d="M64 12h48v56H64z" fill="#1c7a4a"/><path d="M92 20L76 44h11l-4 17 17-24H89z" fill="${C.yellow}"/>`,
   start(ctx) {
-    const pad = ctx.el('button', 'react'), times = []; let state = 'idle', t0 = 0, timer;
+    const pad = ctx.el('button', 'react'), times = ctx.saved?.times ?? []; let state = 'idle', t0 = 0, timer;
     const show = () => ctx.stat({ 횟수: `${times.length}/5`, 방금: times.length ? times.at(-1) + 'ms' : '없음' });
     const set = (s, text) => { state = s; pad.className = 'react ' + s; pad.textContent = text; };
     function arm() { set('wait', '초록이 되면 누르세요'); timer = ctx.after(1200 + Math.random() * 2600, () => { set('go', '지금!'); t0 = 0; requestAnimationFrame((t) => { t0 = t; }); }); }
@@ -21,6 +21,7 @@ register({
     }
     ctx.on(pad, 'pointerdown', (e) => hit(e.timeStamp));
     ctx.on(window, 'keydown', (e) => { if ((e.key === ' ' || e.key === 'Enter') && !ctx.over && !e.target.closest('.bar')) { e.preventDefault(); if (!e.repeat) hit(e.timeStamp); } });
-    set('idle', '눌러서 시작'); show();
+    set('idle', times.length ? `${times.length}번 쟀어요\n눌러서 이어하기` : '눌러서 시작'); show();
+    ctx.autosave(() => times.length > 0 && { times });
   },
 });

@@ -22,15 +22,17 @@ register({
     function lay(first) {
       const safe = new Set([first, ...near(first)]);
       mine = Array(n).fill(false); shuffle([...Array(n).keys()].filter((i) => !safe.has(i))).slice(0, total).forEach((i) => { mine[i] = true; });
-      ctx.seconds((s) => { time = s; show(); });
+      tick();
     }
+    function tick() { ctx.seconds((s) => { time = s; show(); }, time); }
+    function paint(i) { const k = count(i); cells[i].classList.add('open'); cells[i].textContent = k || ''; cells[i].style.color = NUM[k]; label(i, k ? `둘레 지뢰 ${k}` : '빈칸'); return k; }
     function toggle(i) { if (ctx.over || open[i]) return; flag[i] = !flag[i]; cells[i].innerHTML = flag[i] ? FLAG : ''; label(i, flag[i] ? '깃발' : '닫힘'); beep(flag[i] ? 500 : 350); show(); }
     function reveal(list) {
       const stack = [...list];
       while (stack.length) {
         const i = stack.pop(); if (open[i] || flag[i]) continue;
         if (mine[i]) { mine.forEach((m, j) => { if (m && !flag[j]) cells[j].innerHTML = MINE; }); cells[i].classList.add('boom'); return ctx.finish({ title: '지뢰를 밟았어요', text: '이번 판은 기록에 남지 않아요.' }); }
-        open[i] = true; const k = count(i); cells[i].classList.add('open'); cells[i].textContent = k || ''; cells[i].style.color = NUM[k]; label(i, k ? `둘레 지뢰 ${k}` : '빈칸');
+        open[i] = true; const k = paint(i);
         if (!k) stack.push(...near(i));
       }
       beep(260, .04);
@@ -48,6 +50,12 @@ register({
     ctx.on(box, 'pointerdown', (e) => { touch = e.pointerType !== 'mouse'; long = false; clearTimeout(timer); const i = idx(e); if (touch && i >= 0) timer = ctx.after(380, () => { long = true; toggle(i); navigator.vibrate?.(20); }); });
     for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) ctx.on(box, ev, () => clearTimeout(timer));
     ctx.on(window, 'keydown', (e) => { long = false; touch = false; const i = cells.indexOf(document.activeElement); if (e.key.toLowerCase() === 'f' && !e.ctrlKey && i >= 0) toggle(i); });
+    if (ctx.saved) {
+      ({ mine, open, flag, time } = ctx.saved);
+      cells.forEach((e, i) => { if (open[i]) paint(i); else if (flag[i]) { e.innerHTML = FLAG; label(i, '깃발'); } });
+      tick();
+    }
+    ctx.autosave(() => mine && { mine, open, flag, time });
     ctx.gridKeys(cells, cols); show();
   },
 });

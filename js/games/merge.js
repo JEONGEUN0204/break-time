@@ -13,10 +13,10 @@ register({
       t.el.classList.toggle('long', t.v > 999);
     }
     const pop = (t) => { t.el.classList.remove('pop'); void t.el.offsetWidth; t.el.classList.add('pop'); };
+    function spawn(r, c, v) { const el = ctx.el('i', 'pop', box); el.append(document.createElement('span')); paint(grid[r][c] = { r, c, v, el }); }
     function add() {
       const free = []; grid.forEach((row, r) => row.forEach((t, c) => { if (!t) free.push([r, c]); }));
-      const [r, c] = free[rand(free.length)], el = ctx.el('i', 'pop', box); el.append(document.createElement('span'));
-      paint(grid[r][c] = { r, c, v: Math.random() < .9 ? 2 : 4, el });
+      const [r, c] = free[rand(free.length)]; spawn(r, c, Math.random() < .9 ? 2 : 4);
     }
     const stuck = () => grid.every((row, r) => row.every((t, c) => t && t.v !== row[c + 1]?.v && t.v !== grid[r + 1]?.[c]?.v));
     function move(dx, dy) {
@@ -35,13 +35,15 @@ register({
         }
       }
       if (!moved) return;
-      score += gain; gain ? beep(300 + Math.log2(gain) * 50) : beep(200, .03);
+      score += gain; ctx.live(score); gain ? beep(300 + Math.log2(gain) * 50) : beep(200, .03);
       add(); ctx.stat({ 점수: score.toLocaleString() });
       const top = Math.max(...grid.flat().map((t) => t?.v ?? 0));
       if (top >= 2048 && !reached) { reached = true; tune(523, 659, 784, 1047); $('#help').textContent = '2048을 만들었어요! 막힐 때까지 계속할 수 있어요.'; }
       if (stuck()) ctx.finish({ title: reached ? '2048 달성!' : '더 움직일 곳이 없어요', text: `${score.toLocaleString()}점, 가장 큰 수 ${top}.`, value: score, win: reached });
     }
     $('#help').textContent = this.help;
-    add(); add(); ctx.stat({ 점수: 0 }); ctx.directions(box, move);
+    if (ctx.saved) { ({ score, reached } = ctx.saved); ctx.saved.cells.forEach((v, i) => { if (v) spawn(Math.floor(i / 4), i % 4, v); }); } else { add(); add(); }
+    ctx.autosave(() => score > 0 && { score, reached, cells: grid.flat().map((t) => t?.v ?? 0) });
+    ctx.stat({ 점수: score.toLocaleString() }); ctx.directions(box, move);
   },
 });

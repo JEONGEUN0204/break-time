@@ -9,11 +9,14 @@ register({
     const hit = (x, y, list) => list.some((p) => p[0] === x && p[1] === y);
     const place = () => { const free = []; for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) if (!hit(x, y, body)) free.push([x, y]); apple = free.length ? free[rand(free.length)] : null; };
     place(); apple = [12, 8];
-    ctx.stat({ 점수: 0 });
+    const old = ctx.saved; let begun = !!old;
+    if (old) ({ body, dir, apple, score } = old);
+    ctx.autosave(() => begun && { body, dir, apple, score });
+    ctx.stat({ 점수: score });
     ctx.directions(c, (x, y) => {
       if (ctx.over) return;
       const last = queue.at(-1) ?? dir;
-      if (!going) { if (x === -1) return; going = true; }
+      if (!going) { if (x === -dir[0] && y === -dir[1]) return; going = begun = true; }
       if (queue.length < 3 && x !== -last[0] && y !== -last[1]) queue.push([x, y]);
     });
     function step() {
@@ -22,7 +25,7 @@ register({
       if (x < 0 || y < 0 || x >= N || y >= N || hit(x, y, eat ? body : body.slice(0, -1))) { going = false; return ctx.finish({ title: '부딪혔어요', text: `${score}점.`, value: score }); }
       body.unshift([x, y]);
       if (!eat) return void body.pop();
-      score++; beep(520 + score * 8); ctx.stat({ 점수: score }); place();
+      score++; ctx.live(score); beep(520 + score * 8); ctx.stat({ 점수: score }); place();
       if (!apple) { going = false; ctx.finish({ title: '판을 가득 채웠어요!', value: score, win: true }); }
     }
     ctx.loop((dt) => {
@@ -37,7 +40,7 @@ register({
       });
       const [hx, hy] = body[0]; g.fillStyle = C.white;
       for (const k of [-1, 1]) g.fillRect(hx * S + 12 + dir[0] * 4 + dir[1] * k * 5 - 2, hy * S + 12 + dir[1] * 4 + dir[0] * k * 5 - 2, 4, 4);
-      if (!going && !ctx.over) banner(g, W, W, '방향키를 누르거나 밀어서 시작');
+      if (!going && !ctx.over) banner(g, W, W, begun ? '방향키를 누르거나 밀어서 이어하기' : '방향키를 누르거나 밀어서 시작');
     });
   },
 });

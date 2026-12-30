@@ -30,12 +30,12 @@ register({
   help: '가로줄, 세로줄, 굵은 네모마다 1부터 9까지 한 번씩 들어가요. 칸을 고르고 숫자를 누르세요. 겹치는 숫자는 빨갛게 보여요.',
   art: `<path d="M24 4h72v72H24z" fill="#fff"/><path d="M48 4v72M72 4v72M24 28h72M24 52h72" stroke="${C.ink}" stroke-width="3"/><path d="M50 30h20v20H50z" fill="${C.sky}"/><g font-size="18" font-weight="800" text-anchor="middle" fill="${C.ink}"><text x="36" y="23">5</text><text x="84" y="23">3</text><text x="60" y="47">7</text><text x="36" y="71">1</text><text x="84" y="71">9</text></g>`,
   start(ctx) {
-    const puzzle = sudokuMake([42, 34, 28][ctx.level]), v = [...puzzle], memo = v.map(() => new Set());
+    const old = ctx.saved, puzzle = old?.puzzle ?? sudokuMake([42, 34, 28][ctx.level]), v = [...(old?.v ?? puzzle)], memo = v.map((_, i) => new Set(old?.memo[i]));
     const box = ctx.el('div', 'grid sudoku'); box.style.gridTemplateColumns = 'repeat(9,1fr)'; box.style.setProperty('--w', 'max(300px, min(460px, calc(100dvh - 400px)))');
     const cells = v.map((_, i) => { const e = ctx.el('button', '', box); if (i % 9 === 2 || i % 9 === 5) e.classList.add('br'); if ([2, 5].includes(Math.floor(i / 9))) e.classList.add('bb'); return e; });
     const pad = ctx.el('div', 'pad'), nums = [1, 2, 3, 4, 5, 6, 7, 8, 9].map((k) => { const b = ctx.el('button', 'btn', pad); b.textContent = k; b.onclick = () => put(k); return b; });
     const row = ctx.el('div', 'row'), memoBtn = ctx.el('button', 'btn', row), erase = ctx.el('button', 'btn', row);
-    let sel = puzzle.indexOf(0), memoOn = false, time = 0;
+    let sel = puzzle.indexOf(0), memoOn = false, time = old?.time ?? 0, begun = !!old;
     erase.textContent = '지우기'; erase.onclick = () => put(0);
     memoBtn.onclick = () => { memoOn = !memoOn; draw(); };
     const peer = (a, b) => a !== b && (Math.floor(a / 9) === Math.floor(b / 9) || a % 9 === b % 9 || (Math.floor(a / 27) === Math.floor(b / 27) && Math.floor(a % 9 / 3) === Math.floor(b % 9 / 3)));
@@ -56,12 +56,14 @@ register({
       if (!k) { v[sel] = 0; memo[sel].clear(); }
       else if (memoOn) { if (v[sel]) return; memo[sel].has(k) ? memo[sel].delete(k) : memo[sel].add(k); }
       else { v[sel] = v[sel] === k ? 0 : k; if (v[sel]) memo.forEach((m, i) => { if (peer(i, sel)) m.delete(k); }); }
-      beep(clash(sel) ? 180 : 440, .05); draw(); show();
+      begun = true; beep(clash(sel) ? 180 : 440, .05); draw(); show();
       if (v.every(Boolean) && !v.some((_, i) => clash(i))) ctx.finish({ title: '다 풀었어요!', text: `${clock(time)} 걸렸어요.`, value: Math.max(1, time), win: true });
     }
     cells.forEach((e, i) => { e.onclick = () => { sel = i; draw(); }; });
     ctx.gridKeys(cells, 9, (i) => { sel = i; draw(); });
     ctx.on(window, 'keydown', (e) => { if (e.ctrlKey || e.metaKey) return; if (/^[1-9]$/.test(e.key)) put(+e.key); else if (['Backspace', 'Delete', '0'].includes(e.key)) put(0); else if (e.key.toLowerCase() === 'm') { memoOn = !memoOn; draw(); } });
-    ctx.seconds((s) => { time = s; show(); }); draw(); show();
+    ctx.seconds((s) => { time = s; show(); }, time);
+    ctx.autosave(() => begun && { puzzle, v, memo: memo.map((m) => [...m]), time });
+    draw(); show();
   },
 });
