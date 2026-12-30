@@ -6,7 +6,7 @@ register({
   start(ctx) {
     const W = 480, H = 300, GY = 246, { c, g } = ctx.canvas(W, H, '지우개 달리기 놀이판');
     const P = { x: 64, y: GY, vy: 0, w: 28, h: 38 }, FILL = [C.yellow, C.green, C.orange, C.sky];
-    let going = false, dist = 0, speed = 250, obs = [], gap = 260, hold = false, t = 0;
+    let going = false, dist = 0, speed = 330, obs = [], gap = 260, hold = false, t = 0;
     const press = () => { if (ctx.over) return; going = true; hold = true; if (P.y >= GY) { P.vy = -640; beep(420, .08); } };
     if (ctx.saved) ({ dist, t } = ctx.saved);
     ctx.autosave(() => dist > 0 && { dist, t });
@@ -16,7 +16,7 @@ register({
     ctx.on(window, 'keyup', () => { hold = false; });
     ctx.loop((dt) => {
       if (going && !ctx.over) {
-        t += dt; speed = Math.min(560, 250 + t * 6); dist += speed * dt;
+        t += dt; speed = Math.min(700, 330 + t * 9); dist += speed * dt;
         P.vy += (hold && P.vy < 0 ? 1700 : 2900) * dt; P.y = Math.min(GY, P.y + P.vy * dt); if (P.y >= GY) P.vy = 0;
         gap -= speed * dt;
         if (gap <= 0) {
